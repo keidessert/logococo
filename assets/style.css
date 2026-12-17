@@ -52,3 +52,10 @@
  .sortable-preview .preview-item small{white-space:nowrap}
  .sortable-preview .remove-image{width:auto;align-self:flex-start}
 }
+
+/* v13: stable touch sorting in the mobile editor */
+.sortable-preview .sortable-item{position:relative}
+@media(hover:none) and (pointer:coarse){
+ .sortable-preview .sortable-item{touch-action:none;-webkit-user-select:none;user-select:none}
+ .sortable-preview .sortable-item img{pointer-events:none}
+}
