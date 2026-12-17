@@ -64,3 +64,17 @@
 #subpreview .sortable-item{touch-action:none;-webkit-user-select:none;user-select:none}
 #subpreview .sortable-item img{pointer-events:none}
 #subpreview .sortable-item.drag-over{outline:3px solid var(--pink);outline-offset:2px}
+
+
+/* v15: LOGOTOPIA brand visual and cross-service banner */
+:root{--pink:#E50051}
+.main-visual{width:100%;background:#fff;line-height:0;overflow:hidden}
+.main-visual a{display:block;width:100%}
+.main-visual img{display:block;width:100%;height:auto}
+.irutokoro-banner{display:grid;grid-template-columns:minmax(220px,34%) 1fr;align-items:center;gap:clamp(20px,4vw,56px);margin:64px 0 8px;padding:18px;background:#f7f7f7;color:#111}
+.irutokoro-banner>img{display:block;width:100%;height:220px;object-fit:cover;object-position:center}
+.irutokoro-banner-copy{display:flex;flex-direction:column;align-items:flex-start;gap:14px;padding:12px 20px 12px 0}
+.irutokoro-banner-copy small{font-size:10px;letter-spacing:.14em;font-weight:900;color:var(--pink)}
+.irutokoro-banner-copy strong{font-size:clamp(18px,2.3vw,28px);line-height:1.55;font-weight:900}
+.irutokoro-banner-copy .btn{margin-top:2px}
+@media(max-width:620px){.irutokoro-banner{grid-template-columns:1fr;gap:14px;margin:42px 0 4px;padding:12px}.irutokoro-banner>img{height:auto;aspect-ratio:16/9;object-fit:cover}.irutokoro-banner-copy{padding:4px 6px 10px}.irutokoro-banner-copy strong{font-size:20px}}
