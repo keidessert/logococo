@@ -52,7 +52,7 @@ function renderList(){state.page=state.keepOnly?'keeps':'list';const ps=filtered
 async function toggleKeep(id){const returnPage=state.page;const s=keeps(),was=s.has(id);was?s.delete(id):s.add(id);saveKeeps(s);if(db){const {error}=await db.rpc('logococo_adjust_keep',{p_product_id:id,p_delta:was?-1:1});if(error){console.error(error);alert('キープ数を更新できませんでした。時間をおいて再度お試しください。');}}await load();if(returnPage==='detail'){const current=state.products.find(x=>x.id===id);if(current)renderDetail(current);return;}state.keepOnly=returnPage==='keeps';renderList();}
 async function openProduct(id){const p=state.products.find(x=>x.id===id);if(!p)return;history.pushState({page:'detail',id},'',location.href);state.page='detail';if(db){const {error}=await db.rpc('logococo_increment_view',{p_product_id:id});if(error)console.error('閲覧数更新:',error);else{const {data}=await db.from('logococo_products').select('view_count').eq('id',id).single();if(data)p.view_count=data.view_count;}}renderDetail(p);}
 function conditionText(obj){const labels=Object.fromEntries(CONDITIONS),vals={unavailable:'対応不可',included:'含まれる',extra:'追加料金',consult:'要相談'};return CONDITIONS.map(([key,label])=>{const v=obj?.[key]||{};return `<div class="condition-line"><span>${esc(label)}</span><strong>${vals[v.status]||'要相談'}${v.status==='extra'&&v.extra_yen?`（+${yen(v.extra_yen)}）`:''}</strong></div>`;}).join('');}
-function renderDetail(p){const imgs=p.images||[],d=state.designers[p.designer_id],k=keeps().has(p.id);shell(`<main class="wrap"><div class="detail"><div><div class="gallery-main" id="mainimage">${imageTag(p)}</div><div class="thumbs">${imgs.map((im,i)=>`<button data-thumb="${i}" aria-label="画像${i+1}"><img src="${esc(imgUrl(im))}" alt=""></button>`).join('')}</div></div><div><div class="eyebrow">LOGOCOCO ITEM</div><h1>${esc(p.title)}</h1><div class="detail-price">${yen(p.price_yen)}</div><div class="detail-block"><b>デザイナー</b>${esc(d?.designer_name||'デザイナー')}</div><div class="detail-block"><b>対応条件</b><div class="condition-list">${conditionText(p.response_conditions)}</div></div>${p.description?`<div class="detail-block"><b>ロゴについて</b>${esc(p.description)}</div>`:''}${p.additional_info?`<div class="detail-block">${esc(p.additional_info)}</div>`:''}<div class="detail-actions"><a class="btn primary" target="_blank" rel="noopener" href="${esc(profileUrl(p.designer_id))}">このロゴについてデザイナーに相談する ↗</a><button class="btn" id="detailkeep" data-product-id="${p.id}">${k?'♥ キープ中':'♡ キープ'}</button></div>${p.is_sold_out?'<p class="hint">このロゴはSOLD OUTです。新規制作についてもデザイナーにご相談いただけます。</p>':''}</div></div></main>`);app.querySelectorAll('[data-thumb]').forEach(b=>b.addEventListener('click',()=>{const im=imgs[Number(b.dataset.thumb)];app.querySelector('#mainimage').innerHTML=`<img src="${esc(imgUrl(im))}" alt="">`;}));app.querySelector('#detailkeep').addEventListener('click',()=>toggleKeep(p.id));}
+function renderDetail(p){const imgs=p.images||[],d=state.designers[p.designer_id],k=keeps().has(p.id);shell(`<main class="wrap"><div class="detail"><div><div class="gallery-main" id="mainimage">${imageTag(p)}</div><div class="thumbs">${imgs.map((im,i)=>`<button data-thumb="${i}" aria-label="画像${i+1}"><img src="${esc(imgUrl(im))}" alt=""></button>`).join('')}</div></div><div><div class="eyebrow">LOGOCOCO ITEM</div><h1>${esc(p.title)}</h1><div class="detail-price">${yen(p.price_yen)}</div><div class="detail-block"><b>デザイナー</b>${esc(d?.designer_name||'デザイナー')}</div><div class="detail-block"><b>対応条件</b><div class="condition-list">${conditionText(p.response_conditions)}</div></div>${p.description?`<div class="detail-block"><b>ロゴについて</b>${esc(p.description)}</div>`:''}${p.additional_info?`<div class="detail-block">${esc(p.additional_info)}</div>`:''}<div class="detail-actions"><a class="btn primary" target="_blank" rel="noopener" href="${esc(profileUrl(p.designer_id))}">このロゴについてデザイナーに相談する ↗</a><button class="btn" id="detailkeep" data-product-id="${p.id}">${k?'♥ キープ中':'♡ キープ'}</button></div>${p.is_sold_out?'<p class="hint">このロゴはSOLD OUTです。新規制作についてもデザイナーにご相談いただけます。</p>':''}</div></div></main>`);requestAnimationFrame(()=>window.scrollTo(0,0));app.querySelectorAll('[data-thumb]').forEach(b=>b.addEventListener('click',()=>{const im=imgs[Number(b.dataset.thumb)];app.querySelector('#mainimage').innerHTML=`<img src="${esc(imgUrl(im))}" alt="">`;}));app.querySelector('#detailkeep').addEventListener('click',()=>toggleKeep(p.id));}
 async function renderRoute(route){
  const page=route?.page||'list';state.keepOnly=page==='keeps';
  if(page==='detail'){const product=state.products.find(x=>x.id===route.id);if(product){state.page='detail';renderDetail(product);}else{await load();const fresh=state.products.find(x=>x.id===route.id);if(fresh)renderDetail(fresh);else renderList();}return;}
@@ -110,29 +110,36 @@ async function renderProductForm(id=null){
    item.addEventListener('dragleave',()=>item.classList.remove('drag-over'));
    item.addEventListener('drop',e=>{e.preventDefault();item.classList.remove('drag-over');const from=draggedSubIndex,to=Number(item.dataset.subIndex);if(from===null||from===to)return;const moved=subItems.splice(from,1)[0];subItems.splice(to,0,moved);renderSubPreview();});
   });
-  let touchDrag=null;
-  box.addEventListener('touchstart',e=>{
-   const item=e.target.closest('.sortable-item');if(!item||e.target.closest('button'))return;
-   const t=e.touches[0];touchDrag={from:Number(item.dataset.subIndex),x:t.clientX,y:t.clientY,active:false};
-  },{passive:true});
-  box.addEventListener('touchmove',e=>{
-   if(!touchDrag)return;const t=e.touches[0];
-   if(!touchDrag.active&&Math.hypot(t.clientX-touchDrag.x,t.clientY-touchDrag.y)>8)touchDrag.active=true;
-   if(!touchDrag.active)return;
-   e.preventDefault();
-   box.querySelectorAll('.sortable-item').forEach(x=>x.classList.remove('drag-over'));
-   const target=document.elementFromPoint(t.clientX,t.clientY)?.closest('.sortable-item');
-   if(target)target.classList.add('drag-over');
-  },{passive:false});
-  box.addEventListener('touchend',e=>{
-   if(!touchDrag)return;const drag=touchDrag;touchDrag=null;
-   box.querySelectorAll('.sortable-item').forEach(x=>x.classList.remove('drag-over'));
-   if(!drag.active)return;const t=e.changedTouches[0];
-   const target=document.elementFromPoint(t.clientX,t.clientY)?.closest('.sortable-item');
-   if(!target)return;const to=Number(target.dataset.subIndex);if(drag.from===to)return;
-   const moved=subItems.splice(drag.from,1)[0];subItems.splice(to,0,moved);renderSubPreview();
-  },{passive:true});
  };
+ // Bind touch handlers once. Re-rendering the preview must not register duplicate handlers.
+ let touchDrag=null;
+ box.addEventListener('touchstart',e=>{
+  const item=e.target.closest('.sortable-item');
+  if(!item||e.target.closest('button'))return;
+  const t=e.touches[0];
+  touchDrag={from:Number(item.dataset.subIndex),to:Number(item.dataset.subIndex),x:t.clientX,y:t.clientY,active:false};
+ },{passive:true});
+ box.addEventListener('touchmove',e=>{
+  if(!touchDrag)return;
+  const t=e.touches[0];
+  if(!touchDrag.active&&Math.hypot(t.clientX-touchDrag.x,t.clientY-touchDrag.y)>10)touchDrag.active=true;
+  if(!touchDrag.active)return;
+  e.preventDefault();
+  box.querySelectorAll('.sortable-item').forEach(x=>x.classList.remove('drag-over'));
+  const target=document.elementFromPoint(t.clientX,t.clientY)?.closest('#subpreview .sortable-item');
+  if(target){touchDrag.to=Number(target.dataset.subIndex);target.classList.add('drag-over');}
+ },{passive:false});
+ const finishTouchReorder=()=>{
+  if(!touchDrag)return;
+  const drag=touchDrag;touchDrag=null;
+  box.querySelectorAll('.sortable-item').forEach(x=>x.classList.remove('drag-over'));
+  if(!drag.active||drag.to===drag.from)return;
+  const moved=subItems.splice(drag.from,1)[0];
+  subItems.splice(drag.to,0,moved);
+  renderSubPreview();
+ };
+ box.addEventListener('touchend',finishTouchReorder,{passive:true});
+ box.addEventListener('touchcancel',()=>{touchDrag=null;box.querySelectorAll('.sortable-item').forEach(x=>x.classList.remove('drag-over'));},{passive:true});
  mainInput.addEventListener('change',()=>{const f=mainInput.files?.[0];if(f){mainFile=f;renderMainPreview();}});
  subInput.addEventListener('change',()=>{const added=Array.from(subInput.files||[]);if(subItems.length+added.length>7){alert('サブ画像は最大7枚です。');subInput.value='';return;}subItems.push(...added.map(value=>({kind:'new',value})));subInput.value='';renderSubPreview();});
  renderMainPreview();renderSubPreview();
