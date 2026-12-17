@@ -41,3 +41,14 @@
 .sortable-item{touch-action:none;-webkit-user-select:none;user-select:none}
 .sortable-item img{pointer-events:none}
 .sortable-item .remove-image{touch-action:manipulation}
+
+/* v11: fix mobile preview grid sizing */
+.sortable-preview .preview-item{width:100%;min-width:0;box-sizing:border-box}
+.sortable-preview .preview-item img{display:block;width:100%;height:96px;object-fit:contain}
+@media(max-width:620px){
+ .sortable-preview{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+ .sortable-preview .preview-item{width:100%;padding:8px}
+ .sortable-preview .preview-item img{height:110px}
+ .sortable-preview .preview-item small{white-space:nowrap}
+ .sortable-preview .remove-image{width:auto;align-self:flex-start}
+}
