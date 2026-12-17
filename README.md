@@ -26,3 +26,17 @@ GitHub Pagesで `main` ブランチのルートを公開します。Supabase接�
 - 新規出品フォーム・ログイン・出品管理を表示中は商品一覧の自動更新を停止。30秒更新は一覧／キープ一覧のみ。
 - SOLD OUT商品を独立した最上部セクションに分離。
 - 新規出品時の登録／画像保存エラーをコンソールに詳細出力し、画像保存失敗時は新規商品レコードをロールバック。
+
+
+## v17
+- Added a dedicated mobile hero composition. On screens up to 620px, the desktop-wide artwork is replaced by readable HTML typography, a logo-collage crop, and a full-width search CTA.
+- Desktop hero artwork and its button-only search link remain unchanged.
+- Existing product, seller, authentication, and Supabase behavior is retained from v16.
+
+
+## LOGOCOCO v18
+- PC版メインビジュアルを、ユーザー提供の最新画像 `メインビジュアル(1).jpg` に差し替え。画像データは色調整せず、そのまま使用。
+- スマートフォン版のロゴコラージュも、同じ提供画像のロゴ面から切り出して作成。別デザインの画像や別色の文字は使用しない。
+- スマートフォン版の見出し・ボタンはHTMLで読みやすいサイズを維持し、ブランドピンクは `#E50051` を使用。
+- PC版の「ロゴを探す」は画像内ボタン部分だけをリンク領域として維持。スマートフォン版は独立した検索ボタン。
+- 商品・出品管理・認証・Supabase処理はv17から引き継ぎ。

@@ -81,3 +81,26 @@
 .irutokoro-banner-copy strong{font-size:clamp(18px,2.3vw,28px);line-height:1.55;font-weight:900}
 .irutokoro-banner-copy .btn{margin-top:2px}
 @media(max-width:620px){.irutokoro-banner{grid-template-columns:1fr;gap:14px;margin:42px 0 4px;padding:12px}.irutokoro-banner>img{height:auto;aspect-ratio:16/9;object-fit:cover}.irutokoro-banner-copy{padding:4px 6px 10px}.irutokoro-banner-copy strong{font-size:20px}}
+
+
+/* v17: mobile-first re-composition of the hero; desktop artwork remains unchanged */
+.main-visual-desktop{position:relative;width:100%;line-height:0}
+.main-visual-desktop>img{display:block;width:100%;height:auto}
+.main-visual-mobile{display:none}
+@media(max-width:620px){
+ .main-visual{background:#fff;overflow:hidden}
+ .main-visual-desktop{display:none}
+ .main-visual-mobile{display:block}
+ .mobile-hero-copy{padding:25px 22px 20px;background:#fff}
+ .mobile-hero-brand{display:inline-block;font-size:12px;line-height:1;font-weight:900;letter-spacing:.08em;border-bottom:4px solid var(--pink);padding-bottom:5px}
+ .mobile-hero-name{font-size:clamp(27px,8vw,34px);font-weight:950;line-height:1.05;letter-spacing:-.055em;margin-top:9px}
+ .mobile-hero-copy h1{font-size:clamp(29px,8.3vw,36px);line-height:1.28;letter-spacing:-.055em;margin:23px 0 7px;font-weight:950}
+ .mobile-hero-copy h1 span{color:var(--pink)}
+ .mobile-hero-copy p{font-size:13px;line-height:1.65;font-weight:700;margin:0;color:#222}
+ .mobile-hero-art{display:block;width:100%;height:auto;aspect-ratio:auto;object-fit:contain;object-position:center;background:#111}
+ .mobile-hero-action{padding:18px 22px 22px;background:#fff;display:flex;flex-direction:column;align-items:flex-start;gap:12px}
+ .mobile-hero-search{display:flex;align-items:center;justify-content:center;gap:12px;width:100%;min-height:56px;padding:14px 20px;background:var(--pink);color:#fff;border-radius:7px;font-size:18px;font-weight:900;letter-spacing:.02em}
+ .mobile-hero-search span{font-size:23px;line-height:1}
+ .mobile-hero-search:focus-visible{outline:3px solid #111;outline-offset:3px}
+ .mobile-hero-action small{font-size:10px;line-height:1.2;font-weight:900;letter-spacing:.045em;color:#111}
+}
