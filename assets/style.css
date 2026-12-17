@@ -36,3 +36,8 @@
 .confirm-dialog p{margin:0;font-size:14px;line-height:1.9;color:#111}
 .confirm-actions{display:flex;justify-content:flex-end;gap:10px;margin-top:22px}
 .confirm-dialog .btn{min-width:92px}
+
+/* v10: reliable mobile touch sorting */
+.sortable-item{touch-action:none;-webkit-user-select:none;user-select:none}
+.sortable-item img{pointer-events:none}
+.sortable-item .remove-image{touch-action:manipulation}
