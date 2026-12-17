@@ -66,11 +66,14 @@
 #subpreview .sortable-item.drag-over{outline:3px solid var(--pink);outline-offset:2px}
 
 
-/* v15: LOGOTOPIA brand visual and cross-service banner */
+/* v16: main visual CTA hotspot and directory banner */
 :root{--pink:#E50051}
-.main-visual{width:100%;background:#fff;line-height:0;overflow:hidden}
-.main-visual a{display:block;width:100%}
-.main-visual img{display:block;width:100%;height:auto}
+.main-visual{position:relative;width:100%;background:#fff;line-height:0;overflow:hidden}
+.main-visual>img{display:block;width:100%;height:auto}
+/* 画像内の「ロゴを探す」ボタン部分だけをクリック可能にする */
+.main-visual-search{position:absolute;left:4.06%;top:70%;width:20.8%;height:10.7%;display:block;z-index:1}
+.main-visual-search:focus-visible{outline:3px solid var(--pink);outline-offset:3px;border-radius:8px}
+@media(hover:hover){.main-visual-search:hover{background:rgba(255,255,255,.08);border-radius:8px}}
 .irutokoro-banner{display:grid;grid-template-columns:minmax(220px,34%) 1fr;align-items:center;gap:clamp(20px,4vw,56px);margin:64px 0 8px;padding:18px;background:#f7f7f7;color:#111}
 .irutokoro-banner>img{display:block;width:100%;height:220px;object-fit:cover;object-position:center}
 .irutokoro-banner-copy{display:flex;flex-direction:column;align-items:flex-start;gap:14px;padding:12px 20px 12px 0}
