@@ -42,7 +42,7 @@ function renderLogin(note=''){state.page='login';shell(`<main class="wrap"><div 
 function sortManage(ps){const m=state.management;ps=ps.filter(p=>m.status==='all'||(m.status==='active'?!p.is_sold_out:p.is_sold_out));if(m.category!=='all')ps=ps.filter(p=>(p.logo_types||[]).includes(m.category));ps.sort((a,b)=>Number(b.is_sold_out)-Number(a.is_sold_out)||(m.sort==='low'?a.price_yen-b.price_yen:m.sort==='high'?b.price_yen-a.price_yen:m.sort==='title'?a.title.localeCompare(b.title,'ja'):new Date(b.created_at)-new Date(a.created_at)));return ps;}
 async function renderManage(){if(!db||!state.user)return;state.page='manage';const {data,error}=await db.from('logococo_products').select('*,logococo_product_images(image_path,sort_order)').eq('designer_id',state.user.id).order('created_at',{ascending:false});if(error){alert('出品情報を読み込めませんでした。');console.error(error);return;}const ps=sortManage(data||[]);const soldProducts=ps.filter(p=>p.is_sold_out),activeProducts=ps.filter(p=>!p.is_sold_out);const rowHtml=p=>{const im=(p.logococo_product_images||[]).sort((a,b)=>a.sort_order-b.sort_order)[0];return `<div class="management-row"><img src="${im?esc(publicUrl(im.image_path)):''}" alt=""><div><b>${esc(p.title)}</b><small>${yen(p.price_yen)} ／ キープ ${p.keep_count||0} ／ ${p.is_sold_out?'SOLD OUT':'販売中'} ／ ${fmtDate(p.created_at)}</small></div><div class="row-actions"><button class="btn" data-edit="${p.id}" ${p.is_sold_out?'disabled':''}>編集</button> <button class="btn" data-delete="${p.id}">削除</button></div></div>`;};shell(`<main class="wrap"><div class="page-title"><h1>出品管理</h1></div><div class="toolbar"><span class="muted">出品中・SOLD OUTの商品 ${ps.length}件</span><button class="btn primary" id="newproduct">＋ 新規出品</button></div><div class="manage-filters"><label>表示<select id="mstatus"><option value="all">すべて</option><option value="active">販売中</option><option value="sold">SOLD OUT</option></select></label><label>ロゴの種類<select id="mcategory"><option value="all">すべて</option>${LOGO_TYPES.map(x=>`<option>${x}</option>`).join('')}</select></label><label>並び順<select id="msort"><option value="new">新着順</option><option value="title">タイトル順</option><option value="low">価格が安い順</option><option value="high">価格が高い順</option></select></label></div>${state.management.status==='active'?'':`<section class="panel soldout-section"><h2>SOLD OUT（${soldProducts.length}件）</h2>${soldProducts.map(rowHtml).join('')||'<div class="empty">SOLD OUTの商品はありません。</div>'}</section>`}${state.management.status==='sold'?'':`<section class="panel"><h2>販売中（${activeProducts.length}件）</h2>${activeProducts.map(rowHtml).join('')||'<div class="empty">販売中の商品はありません。</div>'}</section>`}</main>`);app.querySelector('#mstatus').value=state.management.status;app.querySelector('#mcategory').value=state.management.category;app.querySelector('#msort').value=state.management.sort;['mstatus','mcategory','msort'].forEach(id=>app.querySelector('#'+id).addEventListener('change',e=>{state.management[id==='mstatus'?'status':id==='mcategory'?'category':'sort']=e.target.value;renderManage();}));app.querySelector('#newproduct').addEventListener('click',()=>renderProductForm());app.querySelectorAll('[data-edit]').forEach(b=>b.addEventListener('click',()=>renderProductForm(b.dataset.edit)));app.querySelectorAll('[data-delete]').forEach(b=>b.addEventListener('click',()=>deleteProduct(b.dataset.delete)));}
 function checkboxGroup(title,name,values,selected=[]){return `<fieldset class="choice-group"><legend>${title}</legend><div class="choice-grid">${values.map(v=>`<label><input type="checkbox" name="${name}" value="${esc(v)}" ${selected.includes(v)?'checked':''}> ${esc(v)}</label>`).join('')}</div></fieldset>`;}
-function conditionFields(p){return CONDITIONS.map(([key,label])=>{const old=p?.response_conditions?.[key]||{};return `<div class="condition-editor"><div class="formfield"><label>${label}</label><select name="cond_${key}"><option value="unavailable">対応不可</option><option value="included">含まれる</option><option value="extra">追加料金</option><option value="consult">要相談</option></select></div><div class="formfield extra-field"><label>追加料金（円）</label><input name="extra_${key}" type="number" min="0" step="1" value="${old.extra_yen||''}"></div></div>`;}).join('');}
+function conditionFields(p){return CONDITIONS.map(([key,label])=>{const old=p?.response_conditions?.[key]||{};const mode=old.extra_quote?'quote':old.extra_yen!==undefined&&old.extra_yen!==null?'amount':'';return `<div class="condition-editor"><div class="formfield"><label>${label}</label><select name="cond_${key}"><option value="unavailable">対応不可</option><option value="included">含まれる</option><option value="extra">追加料金</option><option value="consult">要相談</option></select></div><div class="formfield extra-field"><label>追加料金の設定</label><select name="extra_mode_${key}"><option value="">選択してください</option><option value="amount" ${mode==='amount'?'selected':''}>金額を指定</option><option value="quote" ${mode==='quote'?'selected':''}>要見積</option></select><input name="extra_${key}" type="number" min="0" step="1" inputmode="numeric" placeholder="金額（円）" value="${old.extra_yen??''}" class="extra-amount"><small class="hint extra-hint">「追加料金」を選んだ場合は、金額または要見積を指定してください。</small></div></div>`;}).join('');}
 async function renderProductForm(id=null){
  state.page='form';
  await getUser();
@@ -56,7 +56,7 @@ async function renderProductForm(id=null){
  const mainOld=oldImages[0]||null;
  const required=(label)=>`${label} <span class="required">必須</span>`;
  shell(`<main class="wrap"><div class="page-title"><h1>${p?'出品内容の編集':'新規出品'}</h1></div><form class="panel" id="productform">
- <section class="image-upload-section"><h2>メイン画像・サブ画像</h2>
+ ${p?`<div class="edit-soldout-top"><button class="btn" type="button" id="soldout">SOLD OUTにする</button><span class="hint">売れた商品は必ずSOLD OUTにしてください。</span></div>`:'' }<section class="image-upload-section"><h2>メイン画像・サブ画像</h2>
  <div class="formfield"><label>${required('メイン画像／納品されるデザイン（1枚）')}</label><input type="file" id="mainimagefile" accept="image/jpeg,image/png,image/webp" ${mainOld?'':'required'}><div class="hint">商品一覧と商品詳細のメインに表示される画像です。JPG・PNG・WebP、1MB以内を推奨します。</div><div id="mainpreview" class="image-preview">${mainOld?`<div class="preview-item"><img src="${esc(imgUrl(mainOld))}" alt=""><small>現在のメイン画像</small></div>`:'<span class="hint">画像が選択されていません。</span>'}</div></div>
  <div class="formfield"><label>サブ画像／使用イメージや解説（複数・任意）</label><input type="file" id="subimagefiles" accept="image/jpeg,image/png,image/webp" multiple><div class="hint">サブ画像は最大7枚です。ファイルを追加で選ぶと、前に選んだ画像に追加されます。画像をドラッグして、移動したい位置にドロップすると順番を変更できます。</div><div id="subpreview" class="image-preview sortable-preview">${subItems.map((item,i)=>`<div class="preview-item" draggable="true"><img src="${item.kind==='old'?esc(imgUrl(item.value)):URL.createObjectURL(item.value)}" alt=""><small>サブ画像 ${i+1}</small><button type="button" class="remove-image" data-remove-sub="${i}">削除</button></div>`).join('')}</div></div>
  </section>
@@ -66,8 +66,8 @@ async function renderProductForm(id=null){
  <h2>ロゴの分類</h2>${checkboxGroup('ロゴの種類','logo_types',LOGO_TYPES,p?.logo_types||[])}${checkboxGroup('モチーフ','motifs',MOTIFS,p?.motifs||[])}${checkboxGroup('テイスト','tastes',TASTES,p?.tastes||[])}${checkboxGroup('カラー（複数選択可）','colors',COLORS,p?.colors||[])}
  <div class="formfield"><label>イニシャルロゴの場合の文字数</label><select name="initial_character_count"><option value="">該当しない／選択しない</option><option value="1">1文字</option><option value="2">2文字</option><option value="3+">3文字以上</option></select></div><div class="formfield"><label>イニシャルロゴの文字が複数の場合の1文字目</label><select name="initial_first_letter"><option value="">該当しない／選択しない</option>${'ABCDEFGHIJKLMNOPQRSTUVWXYZ'.split('').map(x=>`<option>${x}</option>`).join('')}</select></div>
  <div class="soldout-note"><b>SOLD OUTについて</b><p>売れた商品は必ずSOLD OUTにしてください。SOLD OUTにすると商品情報・画像の編集はできなくなります。元に戻すことはできません。削除は可能です。</p></div>
- <div class="status" id="formstatus"></div><div class="form-actions"><button class="btn primary" type="submit">${p?'変更を保存':'出品する'}</button><button class="btn" type="button" id="backmanage">戻る</button>${p?'<button class="btn" type="button" id="soldout">SOLD OUTにする</button>':''}</div></form></main>`);
- CONDITIONS.forEach(([key])=>{const sel=app.querySelector(`[name="cond_${key}"]`);if(p?.response_conditions?.[key]?.status)sel.value=p.response_conditions[key].status;});
+ <div class="status" id="formstatus"></div><div class="form-actions"><button class="btn primary" type="submit">${p?'変更を保存':'出品する'}</button><button class="btn" type="button" id="backmanage">戻る</button></div></form></main>`);
+ CONDITIONS.forEach(([key])=>{const sel=app.querySelector(`[name="cond_${key}"]`);if(p?.response_conditions?.[key]?.status)sel.value=p.response_conditions[key].status;const mode=app.querySelector(`[name="extra_mode_${key}"]`);const amount=app.querySelector(`[name="extra_${key}"]`);const sync=()=>{const active=sel.value==='extra';mode.disabled=!active;amount.disabled=!active||mode.value!=='amount';mode.required=active;amount.required=active&&mode.value==='amount';};sel.addEventListener('change',sync);mode.addEventListener('change',sync);sync();});
  if(p?.initial_character_count)app.querySelector('[name="initial_character_count"]').value=p.initial_character_count;
  if(p?.initial_first_letter)app.querySelector('[name="initial_first_letter"]').value=p.initial_first_letter;
  const mainInput=app.querySelector('#mainimagefile'),subInput=app.querySelector('#subimagefiles');
@@ -92,23 +92,70 @@ async function renderProductForm(id=null){
  app.querySelector('#backmanage').addEventListener('click',renderManage);
  app.querySelector('#productform').addEventListener('submit',async e=>{
   e.preventDefault();const form=e.currentTarget,f=new FormData(form),status=app.querySelector('#formstatus');
-  if(!mainFile&&!mainOld){status.textContent='メイン画像を1枚選択してください。';return;}
-  if(subItems.length>7){status.textContent='サブ画像は最大7枚です。';return;}
-  const conditions={};for(const [key] of CONDITIONS){conditions[key]={status:f.get('cond_'+key)};if(conditions[key].status==='extra'){const raw=f.get('extra_'+key);const amount=Number(raw||0);if(amount<0||!Number.isInteger(amount)){status.textContent='追加料金は整数で入力してください。';return;}conditions[key].extra_yen=amount;}}
+  const fail=message=>{status.textContent=message;status.scrollIntoView({behavior:'smooth',block:'center'});};
+  if(!mainFile&&!mainOld){fail('【メイン画像】納品されるデザイン画像を1枚選択してください。');mainInput.focus();return;}
+  if(subItems.length>7){fail('【サブ画像】登録できるのは最大7枚です。');return;}
+  const conditions={};
+  for(const [key,label] of CONDITIONS){
+   const conditionStatus=f.get('cond_'+key);
+   conditions[key]={status:conditionStatus};
+   if(conditionStatus==='extra'){
+    const mode=f.get('extra_mode_'+key);
+    if(mode==='amount'){
+     const raw=String(f.get('extra_'+key)??'').trim();
+     if(raw===''||!Number.isInteger(Number(raw))||Number(raw)<0){fail(`【対応条件：${label}】追加料金の金額を0円以上の整数で入力してください。`);app.querySelector(`[name="extra_${key}"]`).focus();return;}
+     conditions[key].extra_yen=Number(raw);
+    }else if(mode==='quote'){conditions[key].extra_quote=true;}
+    else{fail(`【対応条件：${label}】「金額を指定」または「要見積」を選択してください。`);app.querySelector(`[name="extra_mode_${key}"]`).focus();return;}
+   }
+  }
   const payload={title:String(f.get('title')||'').trim(),price_yen:Number(f.get('price')),response_conditions:conditions,description:String(f.get('description')||''),additional_info:String(f.get('additional')||''),logo_types:f.getAll('logo_types'),motifs:f.getAll('motifs'),tastes:f.getAll('tastes'),colors:f.getAll('colors'),initial_character_count:f.get('initial_character_count')||null,initial_first_letter:f.get('initial_first_letter')||null};
-  if(!payload.title||payload.title.length>15||!Number.isInteger(payload.price_yen)||payload.price_yen<0){status.textContent='必須項目のタイトルと価格を確認してください。';return;}
+  if(!payload.title){fail('【商品タイトル】入力してください。');form.querySelector('[name="title"]').focus();return;}
+  if(payload.title.length>15){fail('【商品タイトル】15文字以内で入力してください。');form.querySelector('[name="title"]').focus();return;}
+  if(f.get('price')===''||!Number.isInteger(payload.price_yen)||payload.price_yen<0){fail('【価格】0円以上の整数で入力してください。');form.querySelector('[name="price"]').focus();return;}
   const submit=form.querySelector('[type=submit]');submit.disabled=true;status.textContent='保存しています…';let productId=id;
-  if(id){const {error}=await db.from('logococo_products').update(payload).eq('id',id);if(error){console.error(error);status.textContent='保存できませんでした。';submit.disabled=false;return;}}
-  else{const {data,error}=await db.from('logococo_products').insert({...payload,designer_id:state.user.id}).select('id').single();if(error){console.error('商品登録エラー:',{code:error.code,message:error.message,details:error.details,hint:error.hint});status.textContent=`出品できませんでした（${error.code||'エラー'}）。デザイナー登録と入力内容を確認してください。`;submit.disabled=false;return;}productId=data.id;}
-  const uploaded=[];const uploadFile=async(file,order)=>{const safe=file.name.replace(/[^\w.-]/g,'_'),path=`${state.user.id}/${productId}/${crypto.randomUUID()}-${safe}`;const up=await db.storage.from(BUCKET).upload(path,file,{upsert:false,contentType:file.type});if(up.error)throw up.error;uploaded.push(path);return {product_id:productId,image_path:path,sort_order:order};};
+  try{
+   if(id){
+    const result=await db.from('logococo_products').update(payload).eq('id',id);
+    if(result.error)throw Object.assign(result.error,{stage:'商品情報の更新'});
+   }else{
+    const result=await db.from('logococo_products').insert({...payload,designer_id:state.user.id}).select('id').single();
+    if(result.error)throw Object.assign(result.error,{stage:'商品情報の登録'});
+    if(!result.data?.id)throw Object.assign(new Error('登録結果の商品IDが取得できませんでした。'),{stage:'商品情報の登録'});
+    productId=result.data.id;
+   }
+  }catch(err){
+   console.error('商品情報保存エラー:',err);
+   const detail=[err.code,err.message,err.details,err.hint].filter(Boolean).join(' / ');
+   let guidance='入力内容または登録権限を確認してください。';
+   if(err.code==='23505')guidance='同じ内容のデータが重複している可能性があります。';
+   else if(err.code==='23503')guidance='デザイナー登録との紐付けに問題があります。「いるところ」のデザイナー登録状態を確認してください。';
+   else if(err.code==='42501'||err.code==='PGRST301')guidance='登録権限がありません。ログイン状態とSupabaseのRLS設定を確認する必要があります。';
+   else if(err.code==='23502')guidance='必須データが不足しています。表示された項目名を確認してください。';
+   else if(!err.code)guidance='通信または予期しないエラーです。通信状態を確認して再度お試しください。';
+   fail(`${err.stage||'商品情報の保存'}に失敗しました。${guidance}${detail?`（詳細：${detail}）`:''}`);
+   submit.disabled=false;return;
+  }
+  const uploaded=[];
+  const uploadFile=async(file,order)=>{const safe=file.name.replace(/[^\\w.-]/g,'_'),path=`${state.user.id}/${productId}/${crypto.randomUUID()}-${safe}`;const up=await db.storage.from(BUCKET).upload(path,file,{upsert:false,contentType:file.type});if(up.error)throw Object.assign(up.error,{stage:'画像ファイルのアップロード'});uploaded.push(path);return {product_id:productId,image_path:path,sort_order:order};};
   try{
    let rows=[];let mainRow;if(mainFile)mainRow=await uploadFile(mainFile,0);else mainRow={product_id:productId,image_path:mainOld.image_path,sort_order:0};rows.push(mainRow);
    for(const item of subItems){if(item.kind==='old')rows.push({product_id:productId,image_path:item.value.image_path,sort_order:rows.length});else rows.push(await uploadFile(item.value,rows.length));}
-   if(id){const del=await db.from('logococo_product_images').delete().eq('product_id',id);if(del.error)throw del.error;}
-   const ins=await db.from('logococo_product_images').insert(rows);if(ins.error)throw ins.error;
+   if(id){const del=await db.from('logococo_product_images').delete().eq('product_id',id);if(del.error)throw Object.assign(del.error,{stage:'既存画像情報の更新'});}
+   const ins=await db.from('logococo_product_images').insert(rows);if(ins.error)throw Object.assign(ins.error,{stage:'画像情報の登録'});
    const retainedPaths=[mainRow.image_path,...subItems.filter(x=>x.kind==='old').map(x=>x.value.image_path)];const oldPaths=oldImages.map(im=>im.image_path).filter(path=>!retainedPaths.includes(path));
    if(oldPaths.length){const rm=await db.storage.from(BUCKET).remove(oldPaths);if(rm.error)console.warn('旧画像の削除に失敗:',rm.error);}
-  }catch(err){console.error('画像保存エラー:',err);if(uploaded.length)await db.storage.from(BUCKET).remove(uploaded);if(!id&&productId){const rollback=await db.from('logococo_products').delete().eq('id',productId);if(rollback.error)console.error('商品登録の取り消しに失敗:',rollback.error);}status.textContent=`画像の保存に失敗しました。入力内容は残っています。${err?.message||''}`;submit.disabled=false;return;}
+  }catch(err){
+   console.error('画像保存エラー:',err);
+   if(uploaded.length)await db.storage.from(BUCKET).remove(uploaded);
+   if(!id&&productId){const rollback=await db.from('logococo_products').delete().eq('id',productId);if(rollback.error)console.error('商品登録の取り消しに失敗:',rollback.error);}
+   const detail=[err.code,err.message,err.details,err.hint].filter(Boolean).join(' / ');
+   let guidance='画像形式・容量・保存権限を確認してください。';
+   if(err.statusCode==='413'||/payload too large/i.test(err.message||''))guidance='画像ファイルの容量が大きすぎます。画像を小さくして再度お試しください。';
+   else if(err.statusCode==='403'||err.code==='42501')guidance='画像の保存権限がありません。Supabase Storageの保存ポリシーを確認する必要があります。';
+   fail(`${err.stage||'画像保存'}に失敗しました。${guidance}${detail?`（詳細：${detail}）`:''}`);
+   submit.disabled=false;return;
+  }
   await renderManage();
  });
  const sold=app.querySelector('#soldout');if(sold)sold.addEventListener('click',async()=>{if(!confirm('売れた商品をSOLD OUTにします。SOLD OUTにすると編集できず、元に戻せません。削除は可能です。よろしいですか？'))return;const {error}=await db.from('logococo_products').update({is_sold_out:true}).eq('id',id);if(error){alert('変更できませんでした。');console.error(error);return;}await renderManage();});
