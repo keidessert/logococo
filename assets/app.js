@@ -101,45 +101,57 @@ async function renderProductForm(id=null){
  const mainInput=app.querySelector('#mainimagefile'),subInput=app.querySelector('#subimagefiles');
  const renderMainPreview=()=>{const box=app.querySelector('#mainpreview');box.innerHTML=mainFile?`<div class="preview-item"><img src="${URL.createObjectURL(mainFile)}" alt=""><small>新しいメイン画像</small><button type="button" class="remove-image" id="removemain">選択解除</button></div>`:mainOld?`<div class="preview-item"><img src="${esc(imgUrl(mainOld))}" alt=""><small>現在のメイン画像</small></div>`:'<span class="hint">画像が選択されていません。</span>';box.querySelector('#removemain')?.addEventListener('click',()=>{mainFile=null;mainInput.value='';renderMainPreview();});};
  let draggedSubIndex=null;
- const renderSubPreview=()=>{const box=app.querySelector('#subpreview');box.innerHTML=subItems.map((item,i)=>`<div class="preview-item sortable-item" data-sub-index="${i}" draggable="true"><img src="${item.kind==='old'?esc(imgUrl(item.value)):URL.createObjectURL(item.value)}" alt=""><small>サブ画像 ${i+1}</small><button type="button" class="remove-image" data-remove-sub="${i}">削除</button></div>`).join('')||'<span class="hint">サブ画像はありません。</span>';
+ const subPreviewBox=app.querySelector('#subpreview');
+ const renderSubPreview=()=>{
+  const box=subPreviewBox;
+  box.innerHTML=subItems.map((item,i)=>`<div class="preview-item sortable-item" data-sub-index="${i}" draggable="false"><img src="${item.kind==='old'?esc(imgUrl(item.value)):URL.createObjectURL(item.value)}" alt=""><small>サブ画像 ${i+1}</small><button type="button" class="remove-image" data-remove-sub="${i}">削除</button></div>`).join('')||'<span class="hint">サブ画像はありません。</span>';
   box.querySelectorAll('[data-remove-sub]').forEach(b=>b.addEventListener('click',()=>{subItems.splice(Number(b.dataset.removeSub),1);renderSubPreview();}));
-  box.querySelectorAll('.sortable-item').forEach(item=>{
-   item.addEventListener('dragstart',e=>{draggedSubIndex=Number(item.dataset.subIndex);item.classList.add('dragging');e.dataTransfer.effectAllowed='move';});
-   item.addEventListener('dragend',()=>{draggedSubIndex=null;box.querySelectorAll('.sortable-item').forEach(x=>x.classList.remove('dragging','drag-over'));});
-   item.addEventListener('dragover',e=>{e.preventDefault();item.classList.add('drag-over');e.dataTransfer.dropEffect='move';});
-   item.addEventListener('dragleave',()=>item.classList.remove('drag-over'));
-   item.addEventListener('drop',e=>{e.preventDefault();item.classList.remove('drag-over');const from=draggedSubIndex,to=Number(item.dataset.subIndex);if(from===null||from===to)return;const moved=subItems.splice(from,1)[0];subItems.splice(to,0,moved);renderSubPreview();});
-  });
  };
- // Bind touch handlers once. Re-rendering the preview must not register duplicate handlers.
+ // Stable touch handlers: bind once to the persistent preview container.
  let touchDrag=null;
- box.addEventListener('touchstart',e=>{
-  const item=e.target.closest('.sortable-item');
+ subPreviewBox.addEventListener('touchstart',e=>{
+  const item=e.target.closest('#subpreview .sortable-item');
   if(!item||e.target.closest('button'))return;
-  const t=e.touches[0];
-  touchDrag={from:Number(item.dataset.subIndex),to:Number(item.dataset.subIndex),x:t.clientX,y:t.clientY,active:false};
+  const t=e.touches[0],idx=Number(item.dataset.subIndex);
+  touchDrag={from:idx,to:idx,x:t.clientX,y:t.clientY,active:false};
  },{passive:true});
- box.addEventListener('touchmove',e=>{
+ subPreviewBox.addEventListener('touchmove',e=>{
   if(!touchDrag)return;
   const t=e.touches[0];
-  if(!touchDrag.active&&Math.hypot(t.clientX-touchDrag.x,t.clientY-touchDrag.y)>10)touchDrag.active=true;
+  if(!touchDrag.active&&Math.hypot(t.clientX-touchDrag.x,t.clientY-touchDrag.y)>8)touchDrag.active=true;
   if(!touchDrag.active)return;
   e.preventDefault();
-  box.querySelectorAll('.sortable-item').forEach(x=>x.classList.remove('drag-over'));
   const target=document.elementFromPoint(t.clientX,t.clientY)?.closest('#subpreview .sortable-item');
-  if(target){touchDrag.to=Number(target.dataset.subIndex);target.classList.add('drag-over');}
+  subPreviewBox.querySelectorAll('.sortable-item').forEach(x=>x.classList.toggle('drag-over',x===target));
+  if(target)touchDrag.to=Number(target.dataset.subIndex);
  },{passive:false});
  const finishTouchReorder=()=>{
   if(!touchDrag)return;
   const drag=touchDrag;touchDrag=null;
-  box.querySelectorAll('.sortable-item').forEach(x=>x.classList.remove('drag-over'));
+  subPreviewBox.querySelectorAll('.sortable-item').forEach(x=>x.classList.remove('drag-over'));
   if(!drag.active||drag.to===drag.from)return;
   const moved=subItems.splice(drag.from,1)[0];
   subItems.splice(drag.to,0,moved);
   renderSubPreview();
  };
- box.addEventListener('touchend',finishTouchReorder,{passive:true});
- box.addEventListener('touchcancel',()=>{touchDrag=null;box.querySelectorAll('.sortable-item').forEach(x=>x.classList.remove('drag-over'));},{passive:true});
+ subPreviewBox.addEventListener('touchend',finishTouchReorder,{passive:true});
+ subPreviewBox.addEventListener('touchcancel',()=>{touchDrag=null;subPreviewBox.querySelectorAll('.sortable-item').forEach(x=>x.classList.remove('drag-over'));},{passive:true});
+ // Desktop drag-and-drop remains supported.
+ subPreviewBox.addEventListener('dragstart',e=>{
+  const item=e.target.closest('#subpreview .sortable-item');if(!item)return;
+  draggedSubIndex=Number(item.dataset.subIndex);item.classList.add('dragging');
+  if(e.dataTransfer)e.dataTransfer.effectAllowed='move';
+ });
+ subPreviewBox.addEventListener('dragover',e=>{
+  const item=e.target.closest('#subpreview .sortable-item');if(!item||draggedSubIndex===null)return;
+  e.preventDefault();item.classList.add('drag-over');
+ });
+ subPreviewBox.addEventListener('drop',e=>{
+  const item=e.target.closest('#subpreview .sortable-item');if(!item||draggedSubIndex===null)return;
+  e.preventDefault();const to=Number(item.dataset.subIndex),from=draggedSubIndex;draggedSubIndex=null;
+  if(from!==to){const moved=subItems.splice(from,1)[0];subItems.splice(to,0,moved);renderSubPreview();}
+ });
+ subPreviewBox.addEventListener('dragend',()=>{draggedSubIndex=null;subPreviewBox.querySelectorAll('.sortable-item').forEach(x=>x.classList.remove('dragging','drag-over'));});
  mainInput.addEventListener('change',()=>{const f=mainInput.files?.[0];if(f){mainFile=f;renderMainPreview();}});
  subInput.addEventListener('change',()=>{const added=Array.from(subInput.files||[]);if(subItems.length+added.length>7){alert('サブ画像は最大7枚です。');subInput.value='';return;}subItems.push(...added.map(value=>({kind:'new',value})));subInput.value='';renderSubPreview();});
  renderMainPreview();renderSubPreview();

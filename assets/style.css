@@ -59,3 +59,8 @@
  .sortable-preview .sortable-item{touch-action:none;-webkit-user-select:none;user-select:none}
  .sortable-preview .sortable-item img{pointer-events:none}
 }
+
+/* v14: touch sorting uses the persistent preview container */
+#subpreview .sortable-item{touch-action:none;-webkit-user-select:none;user-select:none}
+#subpreview .sortable-item img{pointer-events:none}
+#subpreview .sortable-item.drag-over{outline:3px solid var(--pink);outline-offset:2px}
