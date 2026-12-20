@@ -115,7 +115,7 @@ async function renderProductForm(id=null){
  const subPreviewBox=app.querySelector('#subpreview');
  const renderSubPreview=()=>{
   const box=subPreviewBox;
-  box.innerHTML=subItems.map((item,i)=>`<div class="preview-item sortable-item" data-sub-index="${i}" draggable="false"><img src="${item.kind==='old'?esc(imgUrl(item.value)):URL.createObjectURL(item.value)}" alt=""><small>サブ画像 ${i+1}</small><button type="button" class="remove-image" data-remove-sub="${i}">削除</button></div>`).join('')||'<span class="hint">サブ画像はありません。</span>';
+  box.innerHTML=subItems.map((item,i)=>`<div class="preview-item sortable-item" data-sub-index="${i}" draggable="true"><img src="${item.kind==='old'?esc(imgUrl(item.value)):URL.createObjectURL(item.value)}" alt=""><small>サブ画像 ${i+1}</small><button type="button" class="remove-image" data-remove-sub="${i}">削除</button></div>`).join('')||'<span class="hint">サブ画像はありません。</span>';
   box.querySelectorAll('[data-remove-sub]').forEach(b=>b.addEventListener('click',()=>{subItems.splice(Number(b.dataset.removeSub),1);renderSubPreview();}));
  };
  // Stable touch handlers: bind once to the persistent preview container.
