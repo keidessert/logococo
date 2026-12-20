@@ -136,3 +136,41 @@
 .amazon-pick.compact{margin:26px 0 0;padding:20px 22px}
 .amazon-pick.compact h2{font-size:17px}
 @media(max-width:620px){.amazon-pick{align-items:flex-start;flex-direction:column;gap:14px;padding:18px}.amazon-pick h2{font-size:17px}.amazon-pick p{font-size:13px}.amazon-pick-link{align-self:flex-start}.amazon-pick.compact{padding:17px;margin-top:22px}}
+
+
+/* v36: mobile search toolbar layout */
+@media(max-width:620px){
+  .toolbar{
+    display:grid;
+    grid-template-columns:minmax(0,1fr) minmax(0,1fr);
+    align-items:stretch;
+    gap:8px;
+  }
+  .toolbar .keyword-search{
+    grid-column:1 / -1;
+    display:grid;
+    grid-template-columns:minmax(0,1fr) auto;
+    width:100%;
+    min-width:0;
+    flex:none;
+    gap:8px;
+  }
+  .toolbar .keyword-search input[type=search]{
+    width:100%;
+    min-width:0;
+  }
+  .toolbar .keyword-search #searchkeyword{
+    min-width:76px;
+    white-space:nowrap;
+  }
+  .toolbar #clearfilters{
+    grid-column:1;
+    width:100%;
+    white-space:nowrap;
+  }
+  .toolbar select{
+    grid-column:2;
+    width:100%;
+    min-width:0;
+  }
+}
