@@ -194,7 +194,16 @@
   align-items:center;
   justify-content:center;
 }
-.rakuten-ad-grid iframe{
+.rakuten-widget-frame{
+  position:relative;
+  width:468px;
+  height:160px;
+  overflow:hidden;
+}
+.rakuten-widget-frame iframe{
+  position:absolute;
+  top:0;
+  left:0;
   display:block;
   width:468px;
   height:160px;
@@ -232,10 +241,15 @@
     row-gap:18px;
     justify-items:center;
   }
-  .rakuten-ad-grid iframe{
+  .rakuten-widget-frame{
     width:100%;
-    max-width:468px;
-    height:160px;
+    height:auto;
+    aspect-ratio:468 / 160;
+    container-type:inline-size;
+  }
+  .rakuten-widget-frame iframe{
+    transform:scale(calc(100cqw / 468));
+    transform-origin:top left;
   }
   .rakuten-mobile-banner,
   .rakuten-life-banner{
