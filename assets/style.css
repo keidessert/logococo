@@ -174,3 +174,81 @@
     min-width:0;
   }
 }
+
+/* Rakuten affiliate area: centered group, original banner proportions */
+.rakuten-ad-area{
+  width:100%;
+  margin:36px auto 0;
+  padding:24px 16px;
+  box-sizing:border-box;
+  display:flex;
+  justify-content:center;
+  overflow:hidden;
+}
+.rakuten-ad-grid{
+  width:min(100%,1116px);
+  margin:0 auto;
+  display:grid;
+  grid-template-columns:468px 300px 300px;
+  column-gap:24px;
+  align-items:center;
+  justify-content:center;
+}
+.rakuten-ad-grid iframe{
+  display:block;
+  width:468px;
+  height:160px;
+  border:0;
+  overflow:hidden;
+  background:transparent;
+}
+.rakuten-mobile-banner,
+.rakuten-life-banner{
+  display:flex;
+  width:300px;
+  height:250px;
+  align-items:center;
+  justify-content:center;
+  overflow:hidden;
+}
+.rakuten-mobile-banner img,
+.rakuten-life-banner img{
+  display:block;
+  width:300px;
+  height:auto;
+  max-width:100%;
+  max-height:250px;
+  object-fit:contain;
+}
+@media(max-width:760px){
+  .rakuten-ad-area{
+    margin-top:24px;
+    padding:18px 12px;
+  }
+  .rakuten-ad-grid{
+    width:100%;
+    max-width:468px;
+    grid-template-columns:minmax(0,1fr);
+    row-gap:18px;
+    justify-items:center;
+  }
+  .rakuten-ad-grid iframe{
+    width:100%;
+    max-width:468px;
+    height:160px;
+  }
+  .rakuten-mobile-banner,
+  .rakuten-life-banner{
+    width:300px;
+    max-width:100%;
+    height:auto;
+  }
+  .rakuten-mobile-banner img,
+  .rakuten-life-banner img{
+    width:300px;
+    max-width:100%;
+    height:auto;
+    max-height:none;
+    object-fit:contain;
+  }
+}
