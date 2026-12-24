@@ -262,3 +262,10 @@
     object-fit:contain;
   }
 }
+
+/* v48: designer's other listings */
+.designer-more-wrap{margin-top:10px}
+.designer-more-btn{font-size:11px;padding:9px 15px}
+.designer-products-page .page-title .muted{font-size:13px;margin:10px 0 0}
+.designer-products-back{display:flex;justify-content:center;margin:28px 0 8px}
+@media(max-width:620px){.designer-more-btn{width:100%}.designer-products-page .product-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}}
