@@ -9,7 +9,7 @@ const MOTIFS=['動物・植物・自然','人物','道具','乗り物','建物�
 const TASTES=['ポップ','ナチュラル','シンプル','モダン','クール','ゴージャス','かわいい','和風','その他'];
 const COLORS=['赤','オレンジ','黄色','黄緑','緑','水色','青','紺','紫','ピンク','茶色','黒','金','銀','その他'];
 const PRICE_BANDS=[['〜9,999円',0,9999],['10,000〜19,999円',10000,19999],['20,000〜29,999円',20000,29999],['30,000〜39,999円',30000,39999],['40,000〜49,999円',40000,49999],['50,000円〜',50000,Number.MAX_SAFE_INTEGER]];
-const CONDITIONS=[['alphabet','名称部文字の変更／アルファベット'],['japanese','名称部文字の変更／日本語（漢字・ひらがな・カタカナ）'],['both','名称部文字の変更／アルファベット・日本語の両方'],['color','カラー変更'],['revision','デザイン修正']];
+const CONDITIONS=[['alphabet','名称部文字の変更／アルファベット'],['japanese','名称部文字の変更／日本語（漢字・ひらがな・カタカナ）'],['color','カラー変更'],['revision','デザイン修正']];
 const state={products:[],designers:{},user:null,page:'list',filters:{logo_types:[],motifs:[],tastes:[],colors:[],price:null,initial_character_count:[],initial_first_letter:[]},keyword:'',sort:'views',keepOnly:false,management:{status:'all',sort:'new',category:'all'},afterLogin:'manage'};
 const app=document.getElementById('app');
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
