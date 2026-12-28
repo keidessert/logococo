@@ -2,6 +2,7 @@
 'use strict';
 const C=window.IRUTOKORO_CONFIG||{};
 const db=(C.supabaseUrl&&C.supabaseAnonKey&&window.supabase)?window.supabase.createClient(C.supabaseUrl,C.supabaseAnonKey):null;
+const MAX_LOGO_UPLOAD_BYTES=200*1024;
 const BUCKET='logococo-assets', PROFILE_BASE='https://keidessert.github.io/irutokoro/index.html?page=profile&id=', KEEPS_KEY='logococo_keeps_v1';
 const LOGO_TYPES=['シンプル','ナチュラル','スタイリッシュ','ポップ','和風','モダン','ミニマル','かわいい','高級感'];
 const MOTIFS=['動物・植物・自然','人物','道具','乗り物','建物・建造物','食べ物','文字','抽象','その他'];
@@ -138,8 +139,8 @@ async function renderProductForm(id=null){
  const required=(label)=>`${label} <span class="required">必須</span>`;
  shell(`<main class="wrap"><div class="page-title"><h1>${p?'出品内容の編集':'新規出品'}</h1></div><form class="panel" id="productform">
  ${p?`<div class="edit-soldout-top"><button class="btn" type="button" id="soldout">SOLD OUTにする</button><span class="hint">売れた商品は必ずSOLD OUTにしてください。</span></div>`:'' }<section class="image-upload-section"><h2>メイン画像・サブ画像</h2>
- <div class="formfield"><label>${required('メイン画像／納品されるデザイン（1枚）')}</label><input type="file" id="mainimagefile" accept="image/jpeg,image/png,image/webp" ${mainOld?'':'required'}><div class="hint">JPG・PNG・WebPに対応。アップロード時にWebPへ自動圧縮し、一覧用サムネイルも生成します（圧縮後1MB以内）。</div><div id="mainpreview" class="image-preview">${mainOld?`<div class="preview-item"><img src="${esc(imgUrl(mainOld))}" alt=""><small>現在のメイン画像</small></div>`:'<span class="hint">画像が選択されていません。</span>'}</div></div>
- <div class="formfield"><label>サブ画像／使用イメージや解説（複数・任意）</label><input type="file" id="subimagefiles" accept="image/jpeg,image/png,image/webp" multiple><div class="hint">サブ画像は最大7枚です。アップロード時にWebPへ自動圧縮し、サムネイルも生成します。ファイルを追加で選ぶと前の画像に追加されます。画像をドラッグして順番を変更できます。</div><div id="subpreview" class="image-preview sortable-preview">${subItems.map((item,i)=>`<div class="preview-item" draggable="true"><img src="${item.kind==='old'?esc(imgUrl(item.value)):URL.createObjectURL(item.value)}" alt=""><small>サブ画像 ${i+1}</small><button type="button" class="remove-image" data-remove-sub="${i}">削除</button></div>`).join('')}</div></div>
+ <div class="formfield"><label>${required('メイン画像／納品されるデザイン（1枚）')}</label><input type="file" id="mainimagefile" accept="image/jpeg,image/png,image/webp" ${mainOld?'':'required'}><div class="hint">JPG・PNG・WebPに対応。アップロード時にWebPへ自動圧縮し、一覧用サムネイルも生成します（選択する元画像は1ファイル200KB以内）。</div><div id="mainpreview" class="image-preview">${mainOld?`<div class="preview-item"><img src="${esc(imgUrl(mainOld))}" alt=""><small>現在のメイン画像</small></div>`:'<span class="hint">画像が選択されていません。</span>'}</div></div>
+ <div class="formfield"><label>サブ画像／使用イメージや解説（複数・任意）</label><input type="file" id="subimagefiles" accept="image/jpeg,image/png,image/webp" multiple><div class="hint">サブ画像は最大7枚です。アップロード時にWebPへ自動圧縮し、サムネイルも生成します。元画像は1ファイル200KB以内です。ファイルを追加で選ぶと前の画像に追加されます。画像をドラッグして順番を変更できます。</div><div id="subpreview" class="image-preview sortable-preview">${subItems.map((item,i)=>`<div class="preview-item" draggable="true"><img src="${item.kind==='old'?esc(imgUrl(item.value)):URL.createObjectURL(item.value)}" alt=""><small>サブ画像 ${i+1}</small><button type="button" class="remove-image" data-remove-sub="${i}">削除</button></div>`).join('')}</div></div>
  </section>
  <div class="formgrid"><div class="formfield"><label>${required('商品タイトル（日本語15文字相当／半角英数字30文字まで）')}</label><input name="title" required value="${esc(p?.title||'')}"><div class="hint">日本語などの全角文字は1文字、半角英数字は0.5文字として数えます。合計15文字相当まで入力できます。</div><div class="title-count hint" aria-live="polite"></div></div><div class="formfield"><label>${required('価格（税込・円）')}</label><input name="price" type="number" min="0" max="2147483647" step="1" inputmode="numeric" required value="${p?.price_yen??''}"></div></div>
  <h2>対応条件</h2>${conditionFields(p)}
@@ -208,14 +209,15 @@ async function renderProductForm(id=null){
   if(from!==to){const moved=subItems.splice(from,1)[0];subItems.splice(to,0,moved);renderSubPreview();}
  });
  subPreviewBox.addEventListener('dragend',()=>{draggedSubIndex=null;subPreviewBox.querySelectorAll('.sortable-item').forEach(x=>x.classList.remove('dragging','drag-over'));});
- mainInput.addEventListener('change',()=>{const f=mainInput.files?.[0];if(f){mainFile=f;renderMainPreview();}});
- subInput.addEventListener('change',()=>{const added=Array.from(subInput.files||[]);if(subItems.length+added.length>7){alert('サブ画像は最大7枚です。');subInput.value='';return;}subItems.push(...added.map(value=>({kind:'new',value})));subInput.value='';renderSubPreview();});
+ mainInput.addEventListener('change',()=>{const f=mainInput.files?.[0];if(f&&f.size>MAX_LOGO_UPLOAD_BYTES){alert('ロゴデザイン画像は1ファイル200KB以内にしてください。');mainInput.value='';return;}if(f){mainFile=f;renderMainPreview();}});
+ subInput.addEventListener('change',()=>{const selected=Array.from(subInput.files||[]);const added=selected.filter(file=>file.size<=MAX_LOGO_UPLOAD_BYTES);const rejected=selected.length-added.length;if(rejected)alert(`ロゴデザイン画像は1ファイル200KB以内です。上限を超えた${rejected}ファイルは追加されませんでした。`);if(subItems.length+added.length>7){alert('サブ画像は最大7枚です。');subInput.value='';return;}subItems.push(...added.map(value=>({kind:'new',value})));subInput.value='';renderSubPreview();});
  renderMainPreview();renderSubPreview();
  app.querySelector('#backmanage').addEventListener('click',()=>{if(history.state?.page==='new'||history.state?.page==='manage')history.back();else navigate('manage');});
  app.querySelector('#productform').addEventListener('submit',async e=>{
   e.preventDefault();const form=e.currentTarget,f=new FormData(form),status=app.querySelector('#formstatus');
   const fail=message=>{status.textContent=message;status.scrollIntoView({behavior:'smooth',block:'center'});};
   if(!mainFile&&!mainOld){fail('【メイン画像】納品されるデザイン画像を1枚選択してください。');mainInput.focus();return;}
+  const oversizedLogo= [mainFile,...subItems.filter(x=>x.kind==='new').map(x=>x.value)].find(file=>file&&file.size>MAX_LOGO_UPLOAD_BYTES);if(oversizedLogo){fail(`画像「${oversizedLogo.name}」は200KBを超えています。1ファイル200KB以内の画像を選択してください。`);return;}
   if(subItems.length>7){fail('【サブ画像】登録できるのは最大7枚です。');return;}
   const conditions={};
   for(const [key,label] of CONDITIONS){
