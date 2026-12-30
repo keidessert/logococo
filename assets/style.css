@@ -269,3 +269,27 @@
 .designer-products-page .page-title .muted{font-size:13px;margin:10px 0 0}
 .designer-products-back{display:flex;justify-content:center;margin:28px 0 8px}
 @media(max-width:620px){.designer-more-btn{width:100%}.designer-products-page .product-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}}
+
+
+/* v61: PC product cards smaller (more columns), mobile unchanged */
+@media(min-width:901px){
+  .product-grid{gap:14px}
+  .product-info{padding:11px}
+  .product-price{font-size:17px}
+}
+@media(min-width:901px) and (max-width:1023px){
+  .product-grid{grid-template-columns:repeat(4,minmax(0,1fr))}
+}
+@media(min-width:1024px) and (max-width:1199px){
+  .product-grid{grid-template-columns:repeat(5,minmax(0,1fr))}
+}
+@media(min-width:1200px){
+  .product-grid{grid-template-columns:repeat(6,minmax(0,1fr))}
+}
+
+/* v63: detail main image capped at 420px on PC, mobile unchanged */
+@media(min-width:901px){
+  .detail{max-width:960px;margin:0 auto;grid-template-columns:minmax(0,420px) minmax(300px,1fr);gap:56px;padding:48px 0}
+  .gallery-main{max-width:420px}
+  .thumbs{max-width:420px}
+}
